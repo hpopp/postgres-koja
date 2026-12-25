@@ -210,24 +210,24 @@ test "decode maps unknown tags to Other"
   assert Message.decode(frame(33, <<>>)) == Backend.Other
 end
 
-priv fn frame(tag: Int, body: Binary) -> Binary
+priv def frame(tag: Int, body: Binary) -> Binary
   <<tag, (body.byte_size() + 4)::32, body>>
 end
 
-priv fn cstring(s: String) -> Binary
+priv def cstring(s: String) -> Binary
   <<s.to_binary(), 0>>
 end
 
 # The 18 bytes of per-field metadata (table oid, attribute number,
 # type oid, type size, type modifier, format code) that follow each
 # name in a RowDescription.
-priv fn field_metadata(type_oid: Int) -> Binary
+priv def field_metadata(type_oid: Int) -> Binary
   <<0::32, 0::16, type_oid::32, 0::16, 0::32, 0::16>>
 end
 
 # Checks that `data` is exactly `expected` as NUL-terminated strings
 # from `index` on, followed by the final terminator.
-priv fn check_cstrings(data: Binary, expected: List<String>, index: Int)
+priv def check_cstrings(data: Binary, expected: List<String>, index: Int)
   ! Failure
 
   match expected.get(index)
@@ -243,14 +243,14 @@ priv fn check_cstrings(data: Binary, expected: List<String>, index: Int)
   end
 end
 
-priv fn expect_status(byte: Int, want: TransactionStatus) ! Failure
+priv def expect_status(byte: Int, want: TransactionStatus) ! Failure
   match Message.decode(frame(90, <<byte::8>>))
     Backend.ReadyForQuery(got) -> assert got == want, "status byte #{byte}"
     _ -> fail "expected Backend.ReadyForQuery for byte #{byte}"
   end
 end
 
-priv fn expect_field(actual: Option<Field>, want: String, want_oid: Int)
+priv def expect_field(actual: Option<Field>, want: String, want_oid: Int)
   ! Failure
 
   match actual

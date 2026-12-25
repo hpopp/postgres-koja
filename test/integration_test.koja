@@ -42,7 +42,10 @@ test "decodes bool, int, float, text, and NULL to typed values"
   result = try unwrap(outcome)
 
   expected: List<Value> = [
-    Value.Bool(true), Value.Int(42), Value.Float(1.5), Value.String("hi"),
+    Value.Bool(true),
+    Value.Int(42),
+    Value.Float(1.5),
+    Value.String("hi"),
     Value.Null
   ]
 
@@ -383,7 +386,7 @@ test "transaction status follows the session"
   assert idle, "expected idle after ROLLBACK"
 end
 
-priv fn expect_closed(outcome: Result<QueryResult, Error>, context: String)
+priv def expect_closed(outcome: Result<QueryResult, Error>, context: String)
   ! Failure
 
   match outcome
@@ -394,7 +397,7 @@ priv fn expect_closed(outcome: Result<QueryResult, Error>, context: String)
   end
 end
 
-priv fn connect_and_select_user(config: Config, want_user: String) ! Failure
+priv def connect_and_select_user(config: Config, want_user: String) ! Failure
   conn = try connect_config(config)
 
   (conn, outcome) = conn.query("SELECT current_user")
@@ -405,13 +408,13 @@ priv fn connect_and_select_user(config: Config, want_user: String) ! Failure
   assert cell(result, 0, 0) == Value.String(want_user)
 end
 
-priv fn connect_trust -> Connection ! Failure
+priv def connect_trust -> Connection ! Failure
   try connect_config(
     Config.new(TEST_HOST, TEST_PORT, "koja_trust", TEST_DATABASE),
   )
 end
 
-priv fn connect_config(config: Config) -> Connection ! Failure
+priv def connect_config(config: Config) -> Connection ! Failure
   match Connection.connect(config)
     Result.Ok(conn) -> conn
     Result.Err(e) ->
@@ -421,7 +424,7 @@ end
 
 # Unwraps a driver outcome, failing with the error's message instead
 # of its `Debug` rendering.
-priv fn unwrap<T>(outcome: Result<T, Error>) -> T ! Failure
+priv def unwrap<T>(outcome: Result<T, Error>) -> T ! Failure
   match outcome
     Result.Ok(value) -> value
     Result.Err(e) -> fail "#{e.message()}"
@@ -429,7 +432,7 @@ priv fn unwrap<T>(outcome: Result<T, Error>) -> T ! Failure
 end
 
 # The typed value at a row and column, or `Null` when out of range.
-priv fn cell(result: QueryResult, row: Int, column: Int) -> Value
+priv def cell(result: QueryResult, row: Int, column: Int) -> Value
   match result.rows.get(row)
     Option.Some(columns) ->
       match columns.get(column)
@@ -444,13 +447,13 @@ end
 
 # The statement names the server currently holds, for cache
 # assertions. Uses the simple protocol, which the cache ignores.
-priv fn prepared_names(conn: Connection)
+priv def prepared_names(conn: Connection)
   -> (Connection, Result<QueryResult, Error>)
 
   conn.query("SELECT name FROM pg_prepared_statements ORDER BY name")
 end
 
-priv fn expect_tag(outcome: Result<QueryResult, Error>, want: String) ! Failure
+priv def expect_tag(outcome: Result<QueryResult, Error>, want: String) ! Failure
   result = try unwrap(outcome)
   assert result.tag == want
 end

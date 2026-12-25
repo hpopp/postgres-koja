@@ -52,7 +52,7 @@ struct Connection
   trust, cleartext password, or SCRAM-SHA-256 authentication. Wait
   until the server reports that it is ready for queries.
   """
-  fn connect(config: Config) -> Connection ! Error
+  def connect(config: Config) -> Connection ! Error
     socket = TCPSocket.connect(config.host, config.port)
       rescue e -> fail Error.ConnectFailed(e.message())
 
@@ -73,7 +73,7 @@ struct Connection
   closed connection fails every later call with
   `Error.ConnectionClosed` without touching the socket. Open a new one.
   """
-  fn open?(self) -> Bool
+  def open?(self) -> Bool
     not self.closed?
   end
 
@@ -82,7 +82,7 @@ struct Connection
   block. This is the state a pool wants before it lends the
   connection again.
   """
-  fn idle?(self) -> Bool
+  def idle?(self) -> Bool
     self.open?() and self.transaction_status == TransactionStatus.Idle
   end
 
@@ -90,7 +90,7 @@ struct Connection
   Run a single SQL statement and collect its result set. Return the
   updated connection paired with the query outcome.
   """
-  fn query(self, sql: String) -> (Connection, Result<QueryResult, Error>)
+  def query(self, sql: String) -> (Connection, Result<QueryResult, Error>)
     self.run(Message.encode_query(sql))
   end
 
@@ -101,11 +101,11 @@ struct Connection
   statements reuse the connection's prepared statement cache. Return
   the updated connection paired with the query outcome.
   """
-  fn execute(self, sql: String, params: List<Value> = [])
+  def execute(self, sql: String, params: List<Value> = [])
     -> (Connection, Result<QueryResult, Error>)
 
-    texts = params.map(fn (p: Value) -> Option<String> p.encode() end)
-    oids = params.map(fn (p: Value) -> Int p.type_oid() end)
+    texts = params.map((p: Value) -> p.encode())
+    oids = params.map((p: Value) -> p.type_oid())
 
     if not self.cache.enabled?()
       payload = Message.encode_parse("", sql, oids) <>
@@ -158,7 +158,7 @@ struct Connection
   Send a Terminate message, ignore a send failure, and close the
   socket. Do not use the connection value after this call.
   """
-  fn close(self) ! Error
+  def close(self) ! Error
     _ = Wire.write_all(self.socket, Message.TERMINATE)
     self.socket.close() rescue e -> fail Error.IO(e.message())
   end
@@ -166,7 +166,9 @@ struct Connection
   # Writes one payload and collects the response stream into a result.
   # Records the transaction status the server reports and marks the
   # connection closed when the transport fails.
-  priv fn run(self, payload: Binary) -> (Connection, Result<QueryResult, Error>)
+  priv def run(self, payload: Binary)
+    -> (Connection, Result<QueryResult, Error>)
+
     if self.closed?
       return (self, Result.Err(Error.ConnectionClosed))
     end
@@ -191,7 +193,7 @@ struct Connection
   # A transport or framing failure leaves the stream unusable. A
   # server error does not: the protocol resyncs at the next
   # ReadyForQuery.
-  priv fn settle(self, outcome: Result<QueryResult, Error>) -> Connection
+  priv def settle(self, outcome: Result<QueryResult, Error>) -> Connection
     match outcome
       Result.Err(Error.ConnectionClosed) -> self.closed? = true
       Result.Err(Error.IO(_)) -> self.closed? = true
@@ -205,7 +207,7 @@ struct Connection
   # Prepares a fresh named statement for `key`, runs it, and caches
   # the name on success. `stale_close` carries a Close frame for a
   # stale statement being replaced, or an empty binary.
-  priv fn prepare_and_run(
+  priv def prepare_and_run(
     self,
     key: String,
     sql: String,
@@ -237,7 +239,7 @@ struct Connection
   # Reads backend messages until ReadyForQuery. Returns the leftover
   # buffer, the transaction status from ReadyForQuery (or the
   # incoming one when the read fails first), and the query outcome.
-  priv fn collect(
+  priv def collect(
     socket: TCPSocket,
     buffer: Binary,
     state: QueryState,
@@ -305,13 +307,13 @@ priv struct QueryState
   rows: List<List<Value>>
   tag: String
 
-  fn empty -> QueryState
+  def empty -> QueryState
     fields: List<Field> = List.new()
     rows: List<List<Value>> = List.new()
     QueryState{error: Option.None, fields: fields, rows: rows, tag: ""}
   end
 
-  fn add_row(self, columns: List<Option<String>>) -> QueryState
+  def add_row(self, columns: List<Option<String>>) -> QueryState
     row: List<Value> = List.new()
     index = 0
 
@@ -324,29 +326,29 @@ priv struct QueryState
     self
   end
 
-  fn with_error(self, server_error: ServerError) -> QueryState
+  def with_error(self, server_error: ServerError) -> QueryState
     self.error = Option.Some(server_error)
     self
   end
 
-  fn with_fields(self, fields: List<Field>) -> QueryState
+  def with_fields(self, fields: List<Field>) -> QueryState
     self.fields = fields
     self
   end
 
-  fn with_tag(self, tag: String) -> QueryState
+  def with_tag(self, tag: String) -> QueryState
     self.tag = tag
     self
   end
 
-  fn finish(self) -> Result<QueryResult, Error>
+  def finish(self) -> Result<QueryResult, Error>
     match self.error
       Option.Some(server_error) ->
         Result.Err(Error.Server(server_error))
 
       Option.None ->
         Result.Ok(QueryResult{
-          fields: self.fields.map(fn (f: Field) -> String f.name end),
+          fields: self.fields.map((f: Field) -> f.name),
           rows: self.rows,
           tag: self.tag,
         })
@@ -355,7 +357,7 @@ priv struct QueryState
 
   # The type OID for a column position, or 0 (unknown) when the row
   # is wider than its description.
-  priv fn oid_at(self, index: Int) -> Int
+  priv def oid_at(self, index: Int) -> Int
     match self.fields.get(index)
       Option.Some(field) -> field.type_oid
       Option.None -> 0

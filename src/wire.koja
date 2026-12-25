@@ -16,7 +16,7 @@ priv struct Wire
 
   # Writes every byte of `data` to the socket, and loops until the
   # whole buffer is out. Returns the number of bytes written.
-  fn write_all(socket: TCPSocket, data: Binary) -> Int ! Error
+  def write_all(socket: TCPSocket, data: Binary) -> Int ! Error
     try write_from(socket, data, 0)
   end
 
@@ -24,7 +24,9 @@ priv struct Wire
   # bytes already read past the previous message. Returns the framed
   # message (type byte + length prefix + body) paired with the leftover
   # bytes to feed into the next read.
-  fn read_message(socket: TCPSocket, buffer: Binary) -> (Binary, Binary) ! Error
+  def read_message(socket: TCPSocket, buffer: Binary)
+    -> (Binary, Binary) ! Error
+
     buffer = try fill(socket, buffer, 5)
 
     body_len =
@@ -40,7 +42,7 @@ priv struct Wire
 
   # Splits `data` into the first `n` bytes and the remainder, and
   # clamps `n` to the available length.
-  fn split_at(data: Binary, n: Int) -> (Binary, Binary)
+  def split_at(data: Binary, n: Int) -> (Binary, Binary)
     size = data.byte_size()
     head_len = n > size ? size : n
     head = CPtr.borrow(data).to_binary(head_len)
@@ -50,7 +52,7 @@ priv struct Wire
 
   # Pulls a big-endian unsigned 16-bit integer off the front of `data`
   # and returns it with the remaining bytes.
-  fn take_u16(data: Binary) -> Option<(Int, Binary)>
+  def take_u16(data: Binary) -> Option<(Int, Binary)>
     match data
       <<n::16, rest: Binary>> -> Option.Some((n, rest))
       _ -> Option.None
@@ -59,7 +61,7 @@ priv struct Wire
 
   # Pulls a big-endian unsigned 32-bit integer off the front of `data`
   # and returns it with the remaining bytes.
-  fn take_u32(data: Binary) -> Option<(Int, Binary)>
+  def take_u32(data: Binary) -> Option<(Int, Binary)>
     match data
       <<n::32, rest: Binary>> -> Option.Some((n, rest))
       _ -> Option.None
@@ -68,19 +70,19 @@ priv struct Wire
 
   # Reads a NUL-terminated string off the front of `data` and returns
   # the decoded text with the bytes after the terminator.
-  fn take_cstring(data: Binary) -> Option<(String, Binary)>
+  def take_cstring(data: Binary) -> Option<(String, Binary)>
     scan_cstring(data, <<>>)
   end
 
   # Returns the byte at `index`, or 0 when `index` is out of bounds.
-  fn byte_at(data: Binary, index: Int) -> Int
+  def byte_at(data: Binary, index: Int) -> Int
     match data.at(index)
       Option.Some(b) -> b
       Option.None -> 0
     end
   end
 
-  priv fn scan_cstring(data: Binary, acc: Binary) -> Option<(String, Binary)>
+  priv def scan_cstring(data: Binary, acc: Binary) -> Option<(String, Binary)>
     match data
       <<0, rest: Binary>> ->
         match acc.to_string()
@@ -96,7 +98,9 @@ priv struct Wire
     end
   end
 
-  priv fn fill(socket: TCPSocket, buffer: Binary, needed: Int) -> Binary ! Error
+  priv def fill(socket: TCPSocket, buffer: Binary, needed: Int)
+    -> Binary ! Error
+
     if buffer.byte_size() >= needed
       return buffer
     end
@@ -111,7 +115,7 @@ priv struct Wire
     try fill(socket, buffer <> chunk, needed)
   end
 
-  priv fn write_from(socket: TCPSocket, data: Binary, offset: Int)
+  priv def write_from(socket: TCPSocket, data: Binary, offset: Int)
     -> Int ! Error
 
     (_, remaining) = split_at(data, offset)
@@ -125,7 +129,7 @@ priv struct Wire
     try write_from(socket, data, offset + written)
   end
 
-  priv fn net_message(e: IOError | TLSError) -> String
+  priv def net_message(e: IOError | TLSError) -> String
     match e
       io_error: IOError -> io_error.message()
       tls_error: TLSError -> tls_error.message()

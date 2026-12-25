@@ -18,14 +18,14 @@ struct Config
   authentication. If the server requires a password, chain
   `with_password`.
   """
-  fn new(host: String, port: Int, user: String, database: String) -> Config
+  def new(host: String, port: Int, user: String, database: String) -> Config
     Config{database: database, host: host, port: port, user: user}
   end
 
   @doc """
   Return the config with the given password set.
   """
-  fn with_password(self, password: String) -> Config
+  def with_password(self, password: String) -> Config
     self.password = Option.Some(password)
     self
   end
@@ -34,7 +34,7 @@ struct Config
   Return the config with the given statement cache size. Set 0 to
   turn the cache off.
   """
-  fn with_statement_cache_size(self, size: Int) -> Config
+  def with_statement_cache_size(self, size: Int) -> Config
     self.statement_cache_size = size
     self
   end
