@@ -81,7 +81,7 @@ priv struct Startup
       end
 
     proof = SCRAM.proof(password, "", nonce, server_first)
-      rescue e -> fail Error.AuthenticationFailed(e)
+      rescue e -> fail Error.AuthenticationFailed(e) end
 
     try Wire.write_all(socket, Message.encode_sasl_response(proof.client_final))
 
@@ -98,7 +98,7 @@ priv struct Startup
       end
 
     SCRAM.verify_server_final(server_final, proof.server_signature)
-      rescue e -> fail Error.AuthenticationFailed(e)
+      rescue e -> fail Error.AuthenticationFailed(e) end
 
     final_buffer
   end

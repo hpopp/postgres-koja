@@ -54,7 +54,7 @@ struct Connection
   """
   def connect(config: Config) -> Connection ! Error
     socket = TCPSocket.connect(config.host, config.port)
-      rescue e -> fail Error.ConnectFailed(e.message())
+      rescue e -> fail Error.ConnectFailed(e.message()) end
 
     leftover = try Startup.negotiate(socket, config)
 
@@ -160,7 +160,7 @@ struct Connection
   """
   def close(self) ! Error
     _ = Wire.write_all(self.socket, Message.TERMINATE)
-    self.socket.close() rescue e -> fail Error.IO(e.message())
+    self.socket.close() rescue e -> fail Error.IO(e.message()) end
   end
 
   # Writes one payload and collects the response stream into a result.

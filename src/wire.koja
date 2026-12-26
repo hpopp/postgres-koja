@@ -106,7 +106,7 @@ priv struct Wire
     end
 
     chunk = socket.read(Wire.READ_CHUNK)
-      rescue e -> fail Error.IO(net_message(e))
+      rescue e -> fail Error.IO(net_message(e)) end
 
     if chunk.byte_size() == 0
       fail Error.ConnectionClosed
@@ -124,7 +124,8 @@ priv struct Wire
       return offset
     end
 
-    written = socket.write(remaining) rescue e -> fail Error.IO(net_message(e))
+    written = socket.write(remaining)
+      rescue e -> fail Error.IO(net_message(e)) end
 
     try write_from(socket, data, offset + written)
   end

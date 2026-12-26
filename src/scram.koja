@@ -123,10 +123,10 @@ priv struct SCRAM
       fail "malformed server-first-message: #{server_first}"
     end
 
-    salt = Base.decode64(salt_b64) rescue e -> fail "invalid salt: #{e}"
+    salt = Base.decode64(salt_b64) rescue e -> fail "invalid salt: #{e}" end
 
     iterations = iterations_text.to_int()
-      rescue _ -> fail "invalid iteration count: #{iterations_text}"
+      rescue _ -> fail "invalid iteration count: #{iterations_text}" end
 
     if iterations < 1
       fail "invalid iteration count: #{iterations_text}"
