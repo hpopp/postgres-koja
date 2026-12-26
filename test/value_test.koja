@@ -36,8 +36,10 @@ end
 
 test "encode renders each variant in text wire format"
   cases: List<(Value, Option<String>)> = [
-    (Value.Null, Option.None), (Value.Bool(true), Option.Some("t")),
-    (Value.Bool(false), Option.Some("f")), (Value.Int(42), Option.Some("42")),
+    (Value.Null, Option.None),
+    (Value.Bool(true), Option.Some("t")),
+    (Value.Bool(false), Option.Some("f")),
+    (Value.Int(42), Option.Some("42")),
     (Value.Int(-7), Option.Some("-7")),
     (Value.String("hello"), Option.Some("hello"))
   ]
@@ -49,8 +51,11 @@ end
 
 test "type_oid declares int8, bool, and float8, and 0 otherwise"
   cases: List<(Value, Int)> = [
-    (Value.Null, 0), (Value.Bool(true), 16), (Value.Int(1), 20),
-    (Value.Float(1.5), 701), (Value.String("x"), 0)
+    (Value.Null, 0),
+    (Value.Bool(true), 16),
+    (Value.Int(1), 20),
+    (Value.Float(1.5), 701),
+    (Value.String("x"), 0)
   ]
 
   for (value, want) in cases
@@ -60,9 +65,12 @@ end
 
 test "decode maps known OIDs to typed variants"
   cases: List<(Int, String, Value)> = [
-    (16, "t", Value.Bool(true)), (16, "f", Value.Bool(false)),
-    (20, "9000000000", Value.Int(9000000000)), (21, "7", Value.Int(7)),
-    (23, "-42", Value.Int(-42)), (701, "1.5", Value.Float(1.5)),
+    (16, "t", Value.Bool(true)),
+    (16, "f", Value.Bool(false)),
+    (20, "9000000000", Value.Int(9000000000)),
+    (21, "7", Value.Int(7)),
+    (23, "-42", Value.Int(-42)),
+    (701, "1.5", Value.Float(1.5)),
     (25, "plain text", Value.String("plain text"))
   ]
 

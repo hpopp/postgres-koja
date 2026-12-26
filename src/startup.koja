@@ -7,7 +7,7 @@ alias Net.TCPSocket
 priv struct Startup
   # Runs the whole startup phase. Returns the unconsumed read buffer,
   # which may already hold bytes of the first query response.
-  fn negotiate(socket: TCPSocket, config: Config) -> Binary ! Error
+  def negotiate(socket: TCPSocket, config: Config) -> Binary ! Error
     startup = Message.encode_startup(config.user, config.database)
     try Wire.write_all(socket, startup)
 
@@ -17,7 +17,7 @@ priv struct Startup
 
   # Pumps startup-phase messages until the server reports
   # ReadyForQuery, and answers authentication requests along the way.
-  priv fn pump(socket: TCPSocket, buffer: Binary, config: Config)
+  priv def pump(socket: TCPSocket, buffer: Binary, config: Config)
     -> Binary ! Error
 
     (message, leftover) = try Wire.read_message(socket, buffer)
@@ -50,7 +50,7 @@ priv struct Startup
   # client-final, server-final (verified). Returns the unconsumed
   # read buffer. The AuthenticationOk and ReadyForQuery messages
   # that follow stay in the buffer for `pump`.
-  priv fn sasl_authenticate(
+  priv def sasl_authenticate(
     socket: TCPSocket,
     buffer: Binary,
     config: Config,
@@ -81,7 +81,7 @@ priv struct Startup
       end
 
     proof = SCRAM.proof(password, "", nonce, server_first)
-      rescue e -> fail Error.AuthenticationFailed(e)
+      rescue e -> fail Error.AuthenticationFailed(e) end
 
     try Wire.write_all(socket, Message.encode_sasl_response(proof.client_final))
 
@@ -98,26 +98,26 @@ priv struct Startup
       end
 
     SCRAM.verify_server_final(server_final, proof.server_signature)
-      rescue e -> fail Error.AuthenticationFailed(e)
+      rescue e -> fail Error.AuthenticationFailed(e) end
 
     final_buffer
   end
 
   # Reads and decodes one message during the SASL exchange.
-  priv fn read_auth_message(socket: TCPSocket, buffer: Binary)
+  priv def read_auth_message(socket: TCPSocket, buffer: Binary)
     -> (Backend, Binary) ! Error
 
     (message, leftover) = try Wire.read_message(socket, buffer)
     (Message.decode(message), leftover)
   end
 
-  priv fn require_password(config: Config) -> String ! Error
+  priv def require_password(config: Config) -> String ! Error
     try config.password.or_err(
       Error.AuthenticationFailed("server requested a password but none was configured"),
     )
   end
 
-  priv fn auth_method_name(kind: Int) -> String
+  priv def auth_method_name(kind: Int) -> String
     cond
       kind == Message.AUTH_CLEARTEXT_PASSWORD -> "cleartext password"
       kind == Message.AUTH_MD5_PASSWORD -> "md5"

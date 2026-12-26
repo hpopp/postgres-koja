@@ -24,7 +24,7 @@ enum Error
   @doc """
   Return a human-readable description of the error.
   """
-  fn message(self) -> String
+  def message(self) -> String
     match self
       Error.AuthenticationFailed(detail) ->
         "authentication failed: " <> detail
