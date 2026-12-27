@@ -24,7 +24,7 @@ struct StatementCache
   Build an empty cache that holds at most `limit` statements. A limit
   of 0 turns the cache off.
   """
-  fn new(limit: Int) -> StatementCache
+  def new(limit: Int) -> StatementCache
     entries: Map<String, (String, Int)> = Map.new()
     StatementCache{counter: 0, entries: entries, limit: limit, tick: 0}
   end
@@ -32,7 +32,7 @@ struct StatementCache
   @doc """
   Report whether the cache stores statements.
   """
-  fn enabled?(self) -> Bool
+  def enabled?(self) -> Bool
     self.limit > 0
   end
 
@@ -41,7 +41,7 @@ struct StatementCache
   declared parameter type OIDs. The same SQL with different parameter
   types is a different server-side statement.
   """
-  fn key(sql: String, oids: List<Int>) -> String
+  def key(sql: String, oids: List<Int>) -> String
     key = sql
 
     for oid in oids
@@ -55,7 +55,7 @@ struct StatementCache
   Look up the statement name for `key` and mark it just used.
   Return the updated cache and the name, or `None` on a miss.
   """
-  fn hit(self, key: String) -> (StatementCache, Option<String>)
+  def hit(self, key: String) -> (StatementCache, Option<String>)
     match self.entries.get(key)
       Option.Some(stored) ->
         (name, _) = stored
@@ -74,7 +74,7 @@ struct StatementCache
   empty when nothing was evicted. Record the name with `store` once
   the statement parses.
   """
-  fn reserve(self) -> (StatementCache, String, Binary)
+  def reserve(self) -> (StatementCache, String, Binary)
     (cache, close_frame) = self.evict_if_full()
     cache.counter = cache.counter + 1
     (cache, "koja_s#{cache.counter}", close_frame)
@@ -84,19 +84,19 @@ struct StatementCache
   Record `name` as the prepared statement for `key` and mark it just
   used.
   """
-  fn store(self, key: String, name: String) -> StatementCache
+  def store(self, key: String, name: String) -> StatementCache
     self.touch(key, name)
   end
 
   @doc """
   Remove the entry for `key`, if one exists.
   """
-  fn remove(self, key: String) -> StatementCache
+  def remove(self, key: String) -> StatementCache
     self.entries = self.entries.remove(key)
     self
   end
 
-  priv fn touch(self, key: String, name: String) -> StatementCache
+  priv def touch(self, key: String, name: String) -> StatementCache
     self.tick = self.tick + 1
     self.entries = self.entries.put(key, (name, self.tick))
     self
@@ -105,7 +105,7 @@ struct StatementCache
   # Removes the least recently used entry when the cache is full.
   # Returns the updated cache and a Close frame to send ahead of the
   # next Parse, or an empty binary when nothing was evicted.
-  priv fn evict_if_full(self) -> (StatementCache, Binary)
+  priv def evict_if_full(self) -> (StatementCache, Binary)
     if self.entries.length() < self.limit
       empty: Binary = <<>>
       return (self, empty)
@@ -134,7 +134,7 @@ end
 # True when the server reports a cached statement is unusable. The
 # cached plan is invalid after a schema change, or the statement no
 # longer exists on the server.
-priv fn stale_statement?(error: Error) -> Bool
+priv def stale_statement?(error: Error) -> Bool
   match error
     Error.Server(server_error) ->
       server_error.code == StatementCache.FEATURE_NOT_SUPPORTED

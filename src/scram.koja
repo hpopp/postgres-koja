@@ -29,25 +29,25 @@ priv struct SCRAM
   # message.
   priv const GS2_B64: String = "biws"
 
-  fn generate_nonce -> String
+  def generate_nonce -> String
     Base.encode64(Random.bytes(18))
   end
 
   # The client-first-message-bare. Postgres ignores the SCRAM username
   # (it uses the startup user), so the connection layer passes ""
   # like libpq does. Tests pass the RFC vector's username.
-  fn first_bare(username: String, nonce: String) -> String
+  def first_bare(username: String, nonce: String) -> String
     "n=" <> username <> ",r=" <> nonce
   end
 
   # The full client-first-message including the gs2 header.
-  fn first_message(username: String, nonce: String) -> String
+  def first_message(username: String, nonce: String) -> String
     "n,," <> first_bare(username, nonce)
   end
 
   # Computes the client-final-message and the expected server
   # signature from the server's first message.
-  fn proof(
+  def proof(
     password: String,
     username: String,
     client_nonce: String,
@@ -82,7 +82,7 @@ priv struct SCRAM
 
   # Checks the server-final-message (`v=<base64 signature>`) against
   # the signature computed during `proof`.
-  fn verify_server_final(server_final: String, expected_signature: String)
+  def verify_server_final(server_final: String, expected_signature: String)
     ! String
 
     if not server_final.starts_with?("v=")
@@ -98,7 +98,9 @@ priv struct SCRAM
     end
   end
 
-  priv fn parse_server_first(server_first: String) -> SCRAM.ServerFirst ! String
+  priv def parse_server_first(server_first: String)
+    -> SCRAM.ServerFirst ! String
+
     nonce = ""
     salt_b64 = ""
     iterations_text = ""
@@ -121,10 +123,10 @@ priv struct SCRAM
       fail "malformed server-first-message: #{server_first}"
     end
 
-    salt = Base.decode64(salt_b64) rescue e -> fail "invalid salt: #{e}"
+    salt = Base.decode64(salt_b64) rescue e -> fail "invalid salt: #{e}" end
 
     iterations = iterations_text.to_int()
-      rescue _ -> fail "invalid iteration count: #{iterations_text}"
+      rescue _ -> fail "invalid iteration count: #{iterations_text}" end
 
     if iterations < 1
       fail "invalid iteration count: #{iterations_text}"
@@ -133,13 +135,13 @@ priv struct SCRAM
     SCRAM.ServerFirst{iterations: iterations, nonce: nonce, salt: salt}
   end
 
-  priv fn attribute_value(part: String) -> String
+  priv def attribute_value(part: String) -> String
     part.slice(Range{start: 2, stop: part.length() - 1})
   end
 
   # Hi(str, salt, i) from RFC 5802: PBKDF2-HMAC-SHA-256 with one
   # output block.
-  priv fn hi(password: Binary, salt: Binary, iterations: Int) -> Binary
+  priv def hi(password: Binary, salt: Binary, iterations: Int) -> Binary
     u = HMAC.sha256(password, <<salt, 1::32>>)
     acc = u
     round = 1
@@ -153,7 +155,7 @@ priv struct SCRAM
     acc
   end
 
-  priv fn xor_bytes(a: Binary, b: Binary) -> Binary
+  priv def xor_bytes(a: Binary, b: Binary) -> Binary
     out: Binary = <<>>
     i = 0
 

@@ -60,7 +60,7 @@ priv struct Message
 
   # Builds a StartupMessage that announces the user and database. It
   # carries no leading type byte, only a length prefix.
-  fn encode_startup(user: String, database: String) -> Binary
+  def encode_startup(user: String, database: String) -> Binary
     params = <<
       cstring("user"), cstring(user), cstring("database"), cstring(database), 0
     >>
@@ -70,20 +70,20 @@ priv struct Message
   end
 
   # Builds a simple Query (`Q`) message that wraps the given SQL text.
-  fn encode_query(sql: String) -> Binary
+  def encode_query(sql: String) -> Binary
     payload = cstring(sql)
     <<0x51, (payload.byte_size() + 4)::32, payload>>
   end
 
   # Builds a PasswordMessage (`p`) that carries a cleartext password.
-  fn encode_password(password: String) -> Binary
+  def encode_password(password: String) -> Binary
     payload = cstring(password)
     <<0x70, (payload.byte_size() + 4)::32, payload>>
   end
 
   # Builds a SASLInitialResponse (`p`) that carries the mechanism
   # name and the length-prefixed client-first-message.
-  fn encode_sasl_initial(mechanism: String, response: String) -> Binary
+  def encode_sasl_initial(mechanism: String, response: String) -> Binary
     response_bytes = response.to_binary()
     payload = <<
       cstring(mechanism), response_bytes.byte_size()::32, response_bytes
@@ -94,7 +94,7 @@ priv struct Message
 
   # Builds a SASLResponse (`p`) that carries the raw
   # client-final-message.
-  fn encode_sasl_response(response: String) -> Binary
+  def encode_sasl_response(response: String) -> Binary
     payload = response.to_binary()
     <<0x70, (payload.byte_size() + 4)::32, payload>>
   end
@@ -102,7 +102,7 @@ priv struct Message
   # Builds a Parse (`P`) message for the named prepared statement (or
   # the unnamed one when `name` is empty) with the given declared
   # parameter type OIDs. An OID of 0 lets the server infer that type.
-  fn encode_parse(name: String, sql: String, param_oids: List<Int>) -> Binary
+  def encode_parse(name: String, sql: String, param_oids: List<Int>) -> Binary
     body = <<
       cstring(name), cstring(sql), (param_oids.length())::16,
       encode_parse_oids(param_oids)
@@ -114,7 +114,7 @@ priv struct Message
   # Builds a Bind (`B`) message that binds text-format parameters to
   # the named statement (or the unnamed one when `statement` is empty)
   # and the unnamed portal, with text-format results.
-  fn encode_bind(statement: String, params: List<Option<String>>) -> Binary
+  def encode_bind(statement: String, params: List<Option<String>>) -> Binary
     body = <<
       cstring(""), cstring(statement), 0::16, (params.length())::16,
       encode_bind_parameters(params), 0::16
@@ -126,12 +126,12 @@ priv struct Message
   # Builds a Close (`C`) message for the named prepared statement
   # (`S` selector). The CloseComplete reply decodes to `Other`, so it
   # can ride ahead of a Parse in one payload.
-  fn encode_close(statement: String) -> Binary
+  def encode_close(statement: String) -> Binary
     body = <<0x53, cstring(statement)>>
     <<0x43, (body.byte_size() + 4)::32, body>>
   end
 
-  priv fn encode_parse_oids(param_oids: List<Int>) -> Binary
+  priv def encode_parse_oids(param_oids: List<Int>) -> Binary
     out: Binary = <<>>
 
     for oid in param_oids
@@ -141,7 +141,7 @@ priv struct Message
     out
   end
 
-  priv fn encode_bind_parameters(params: List<Option<String>>) -> Binary
+  priv def encode_bind_parameters(params: List<Option<String>>) -> Binary
     out: Binary = <<>>
 
     for param in params
@@ -160,14 +160,14 @@ priv struct Message
 
   # Decodes one framed backend message (header included) into a
   # `Backend` value.
-  fn decode(message: Binary) -> Backend
+  def decode(message: Binary) -> Backend
     match message
       <<tag::8, _len::32, body: Binary>> -> dispatch(tag, body)
       _ -> Backend.Other
     end
   end
 
-  priv fn dispatch(tag: Int, body: Binary) -> Backend
+  priv def dispatch(tag: Int, body: Binary) -> Backend
     match tag
       49 -> Backend.ParseComplete
       50 -> Backend.BindComplete
@@ -190,7 +190,7 @@ priv struct Message
   # The ReadyForQuery body is one status byte: `I` idle, `T` inside a
   # transaction block, `E` inside a failed block. Anything else reads
   # as idle so an odd server never wedges the connection.
-  priv fn decode_transaction_status(body: Binary) -> TransactionStatus
+  priv def decode_transaction_status(body: Binary) -> TransactionStatus
     match body
       <<84, _: Binary>> -> TransactionStatus.InBlock
       <<69, _: Binary>> -> TransactionStatus.Failed
@@ -198,14 +198,14 @@ priv struct Message
     end
   end
 
-  priv fn decode_auth(body: Binary) -> Backend
+  priv def decode_auth(body: Binary) -> Backend
     match Wire.take_u32(body)
       Option.Some((code, rest)) -> auth_request(code, rest)
       Option.None -> Backend.Other
     end
   end
 
-  priv fn auth_request(code: Int, rest: Binary) -> Backend
+  priv def auth_request(code: Int, rest: Binary) -> Backend
     cond
       code == Message.AUTH_OK ->
         Backend.AuthenticationOk
@@ -229,7 +229,7 @@ priv struct Message
 
   # The AuthenticationSASL body is a list of NUL-terminated mechanism
   # names that ends with an empty string.
-  priv fn decode_sasl_mechanisms(body: Binary) -> Backend
+  priv def decode_sasl_mechanisms(body: Binary) -> Backend
     mechanisms: List<String> = List.new()
     rest = body
 
@@ -249,7 +249,7 @@ priv struct Message
 
   # SASLContinue and SASLFinal payloads are raw bytes but always
   # printable SCRAM attribute text.
-  priv fn sasl_payload(body: Binary, continuing: Bool) -> Backend
+  priv def sasl_payload(body: Binary, continuing: Bool) -> Backend
     match body.to_string()
       Result.Ok(text) ->
         continuing
@@ -261,14 +261,14 @@ priv struct Message
     end
   end
 
-  priv fn decode_command_complete(body: Binary) -> Backend
+  priv def decode_command_complete(body: Binary) -> Backend
     match Wire.take_cstring(body)
       Option.Some((command, _)) -> Backend.CommandComplete(command)
       Option.None -> Backend.CommandComplete("")
     end
   end
 
-  priv fn decode_error(body: Binary) -> Backend
+  priv def decode_error(body: Binary) -> Backend
     empty = ServerError{code: "", message: "", severity: ""}
     Backend.ErrorResponse(scan_error(body, empty))
   end
@@ -276,7 +276,7 @@ priv struct Message
   # Walks the ErrorResponse field list (a one-byte field tag followed
   # by a NUL-terminated value, with a zero byte at the end). Keeps the
   # severity (`S`), SQLSTATE code (`C`), and message (`M`) fields.
-  priv fn scan_error(body: Binary, acc: ServerError) -> ServerError
+  priv def scan_error(body: Binary, acc: ServerError) -> ServerError
     match body
       <<0::8, _rest: Binary>> ->
         acc
@@ -295,7 +295,7 @@ priv struct Message
     end
   end
 
-  priv fn apply_error_field(acc: ServerError, field: Int, value: String)
+  priv def apply_error_field(acc: ServerError, field: Int, value: String)
     -> ServerError
 
     match field
@@ -316,7 +316,7 @@ priv struct Message
     end
   end
 
-  priv fn decode_row_description(body: Binary) -> Backend
+  priv def decode_row_description(body: Binary) -> Backend
     fields: List<Field> = List.new()
 
     match Wire.take_u16(body)
@@ -331,7 +331,7 @@ priv struct Message
   # Each column carries an 18-byte tail after its name: table OID (4),
   # attribute number (2), type OID (4), type length (2), type modifier
   # (4), and format code (2). The driver keeps the type OID.
-  priv fn read_fields(body: Binary, remaining: Int, acc: List<Field>)
+  priv def read_fields(body: Binary, remaining: Int, acc: List<Field>)
     -> List<Field>
 
     if remaining <= 0
@@ -357,7 +357,7 @@ priv struct Message
     end
   end
 
-  priv fn decode_data_row(body: Binary) -> Backend
+  priv def decode_data_row(body: Binary) -> Backend
     columns: List<Option<String>> = List.new()
 
     match Wire.take_u16(body)
@@ -369,7 +369,7 @@ priv struct Message
     end
   end
 
-  priv fn read_columns(body: Binary, remaining: Int, acc: List<Option<String>>)
+  priv def read_columns(body: Binary, remaining: Int, acc: List<Option<String>>)
     -> List<Option<String>>
 
     if remaining <= 0
@@ -391,7 +391,7 @@ priv struct Message
     end
   end
 
-  priv fn cstring(s: String) -> Binary
+  priv def cstring(s: String) -> Binary
     <<s.to_binary(), 0>>
   end
 end
