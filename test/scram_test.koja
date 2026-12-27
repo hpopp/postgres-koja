@@ -1,7 +1,7 @@
 # The RFC 7677 SCRAM-SHA-256 example exchange (user "user", password
 # "pencil", fixed client nonce).
-priv const RFC_CLIENT_NONCE: String = "rOprNGfwEbeRWgbNEkqO"
-priv const RFC_SERVER_FIRST: String = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"
+priv const RFC_CLIENT_NONCE = "rOprNGfwEbeRWgbNEkqO"
+priv const RFC_SERVER_FIRST = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096"
 
 alias Test.require
 

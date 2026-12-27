@@ -1,5 +1,5 @@
 test "opt_* constructors wrap Some and map None to Null"
-  cases: List<(Value, Value)> = [
+  cases = [
     (Value.opt_bool(Option.Some(true)), Value.Bool(true)),
     (Value.opt_int(Option.Some(7)), Value.Int(7)),
     (Value.opt_float(Option.Some(1.5)), Value.Float(1.5)),
@@ -50,7 +50,7 @@ test "encode renders each variant in text wire format"
 end
 
 test "type_oid declares int8, bool, and float8, and 0 otherwise"
-  cases: List<(Value, Int)> = [
+  cases = [
     (Value.Null, 0),
     (Value.Bool(true), 16),
     (Value.Int(1), 20),
@@ -64,7 +64,7 @@ test "type_oid declares int8, bool, and float8, and 0 otherwise"
 end
 
 test "decode maps known OIDs to typed variants"
-  cases: List<(Int, String, Value)> = [
+  cases = [
     (16, "t", Value.Bool(true)),
     (16, "f", Value.Bool(false)),
     (20, "9000000000", Value.Int(9000000000)),
@@ -80,13 +80,11 @@ test "decode maps known OIDs to typed variants"
 end
 
 test "decode returns Null for NULL columns"
-  no_column: Option<String> = Option.None
-
-  assert Value.decode(23, no_column) == Value.Null
+  assert Value.decode(23, Option.None) == Value.Null
 end
 
 test "decode passes unparseable and unknown values through as String"
-  cases: List<(Int, String)> = [
+  cases = [
     # numeric keeps arbitrary precision as text
     (1700, "12345.6789"),
     # a timestamp stays in the server's text format

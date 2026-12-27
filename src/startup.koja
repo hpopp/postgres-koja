@@ -11,8 +11,7 @@ priv struct Startup
     startup = Message.encode_startup(config.user, config.database)
     try Wire.write_all(socket, startup)
 
-    buffer: Binary = <<>>
-    try pump(socket, buffer, config)
+    try pump(socket, <<>>, config)
   end
 
   # Pumps startup-phase messages until the server reports

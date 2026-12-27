@@ -15,17 +15,17 @@ struct StatementCache
 
   # SQLSTATE `feature_not_supported`. The server sends it when a
   # cached plan is invalid after a schema change.
-  priv const FEATURE_NOT_SUPPORTED: String = "0A000"
+  priv const FEATURE_NOT_SUPPORTED = "0A000"
   # SQLSTATE `invalid_sql_statement_name`. The statement no longer
   # exists on the server, for example after a pooler ran DISCARD ALL.
-  priv const INVALID_SQL_STATEMENT_NAME: String = "26000"
+  priv const INVALID_SQL_STATEMENT_NAME = "26000"
 
   @doc """
   Build an empty cache that holds at most `limit` statements. A limit
   of 0 turns the cache off.
   """
   def new(limit: Int) -> StatementCache
-    entries: Map<String, (String, Int)> = Map.new()
+    entries: Map<String, (String, Int)> = [:]
     StatementCache{counter: 0, entries: entries, limit: limit, tick: 0}
   end
 
@@ -62,8 +62,7 @@ struct StatementCache
         (self.touch(key, name), Option.Some(name))
 
       Option.None ->
-        miss: Option<String> = Option.None
-        (self, miss)
+        (self, Option.None)
     end
   end
 
@@ -107,8 +106,7 @@ struct StatementCache
   # next Parse, or an empty binary when nothing was evicted.
   priv def evict_if_full(self) -> (StatementCache, Binary)
     if self.entries.length() < self.limit
-      empty: Binary = <<>>
-      return (self, empty)
+      return (self, <<>>)
     end
 
     victim_key = ""

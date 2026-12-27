@@ -16,12 +16,12 @@ enum Value
   String(String)
 
   # Type OIDs from the Postgres `pg_type` catalog.
-  priv const BOOL_OID: Int = 16
-  priv const FLOAT4_OID: Int = 700
-  priv const FLOAT8_OID: Int = 701
-  priv const INT2_OID: Int = 21
-  priv const INT4_OID: Int = 23
-  priv const INT8_OID: Int = 20
+  priv const BOOL_OID = 16
+  priv const FLOAT4_OID = 700
+  priv const FLOAT8_OID = 701
+  priv const INT2_OID = 21
+  priv const INT4_OID = 23
+  priv const INT8_OID = 20
 
   @doc """
   Return the SQL `NULL` value.

@@ -105,8 +105,7 @@ test "decode reads text and NULL columns from DataRow"
 end
 
 test "encode_parse frames the unnamed statement with no types"
-  no_oids: List<Int> = []
-  encoded = Message.encode_parse("", "SELECT $1", no_oids)
+  encoded = Message.encode_parse("", "SELECT $1", [])
 
   match encoded
     <<tag::8, len::32, body: Binary>> ->
@@ -132,8 +131,7 @@ test "encode_parse frames the unnamed statement with no types"
 end
 
 test "encode_parse declares a name and parameter type OIDs"
-  oids: List<Int> = [20, 16]
-  encoded = Message.encode_parse("s1", "SELECT $1, $2", oids)
+  encoded = Message.encode_parse("s1", "SELECT $1, $2", [20, 16])
 
   match encoded
     <<0x50, _len::32, body: Binary>> ->
@@ -172,8 +170,7 @@ test "encode_bind carries text and NULL parameters"
 end
 
 test "encode_bind names the statement it binds"
-  no_params: List<Option<String>> = []
-  encoded = Message.encode_bind("s7", no_params)
+  encoded = Message.encode_bind("s7", [])
 
   match encoded
     <<0x42, _len::32, body: Binary>> ->

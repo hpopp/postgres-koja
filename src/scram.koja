@@ -27,7 +27,7 @@ end
 priv struct SCRAM
   # base64("n,,"), the channel-binding attribute of the client-final
   # message.
-  priv const GS2_B64: String = "biws"
+  priv const GS2_B64 = "biws"
 
   def generate_nonce -> String
     Base.encode64(Random.bytes(18))
@@ -156,7 +156,7 @@ priv struct SCRAM
   end
 
   priv def xor_bytes(a: Binary, b: Binary) -> Binary
-    out: Binary = <<>>
+    out = <<>>
     i = 0
 
     while i < a.byte_size()

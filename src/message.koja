@@ -38,25 +38,25 @@ end
 
 priv struct Message
   # The request codes an Authentication (`R`) message can carry.
-  priv const AUTH_CLEARTEXT_PASSWORD: Int = 3
-  priv const AUTH_MD5_PASSWORD: Int = 5
-  priv const AUTH_OK: Int = 0
-  priv const AUTH_SASL: Int = 10
-  priv const AUTH_SASL_CONTINUE: Int = 11
-  priv const AUTH_SASL_FINAL: Int = 12
+  priv const AUTH_CLEARTEXT_PASSWORD = 3
+  priv const AUTH_MD5_PASSWORD = 5
+  priv const AUTH_OK = 0
+  priv const AUTH_SASL = 10
+  priv const AUTH_SASL_CONTINUE = 11
+  priv const AUTH_SASL_FINAL = 12
   # A Describe (`D`) frame for the unnamed portal (a `P` selector and
   # an empty portal name). It makes the server send RowDescription (or
   # NoData) before the rows.
-  priv const DESCRIBE_PORTAL: Binary = <<0x44, 6::32, 0x50, 0>>
+  priv const DESCRIBE_PORTAL = <<0x44, 6::32, 0x50, 0>>
   # An Execute (`E`) frame that runs the unnamed portal (empty name)
   # with no row limit.
-  priv const EXECUTE: Binary = <<0x45, 9::32, 0, 0::32>>
-  priv const NULL_VALUE: Int = 4294967295
-  priv const PROTOCOL_VERSION: Int = 196608
+  priv const EXECUTE = <<0x45, 9::32, 0, 0::32>>
+  priv const NULL_VALUE = 4294967295
+  priv const PROTOCOL_VERSION = 196608
   # A Sync (`S`) frame that closes the extended-protocol cycle.
-  priv const SYNC: Binary = <<0x53, 4::32>>
+  priv const SYNC = <<0x53, 4::32>>
   # A Terminate (`X`) frame that announces a clean shutdown.
-  priv const TERMINATE: Binary = <<0x58, 4::32>>
+  priv const TERMINATE = <<0x58, 4::32>>
 
   # Builds a StartupMessage that announces the user and database. It
   # carries no leading type byte, only a length prefix.
@@ -132,7 +132,7 @@ priv struct Message
   end
 
   priv def encode_parse_oids(param_oids: List<Int>) -> Binary
-    out: Binary = <<>>
+    out = <<>>
 
     for oid in param_oids
       out = <<out, oid::32>>
@@ -142,7 +142,7 @@ priv struct Message
   end
 
   priv def encode_bind_parameters(params: List<Option<String>>) -> Binary
-    out: Binary = <<>>
+    out = <<>>
 
     for param in params
       match param
@@ -230,7 +230,7 @@ priv struct Message
   # The AuthenticationSASL body is a list of NUL-terminated mechanism
   # names that ends with an empty string.
   priv def decode_sasl_mechanisms(body: Binary) -> Backend
-    mechanisms: List<String> = List.new()
+    mechanisms: List<String> = []
     rest = body
 
     while rest.byte_size() > 1
@@ -317,7 +317,7 @@ priv struct Message
   end
 
   priv def decode_row_description(body: Binary) -> Backend
-    fields: List<Field> = List.new()
+    fields: List<Field> = []
 
     match Wire.take_u16(body)
       Option.Some((count, rest)) ->
@@ -358,7 +358,7 @@ priv struct Message
   end
 
   priv def decode_data_row(body: Binary) -> Backend
-    columns: List<Option<String>> = List.new()
+    columns: List<Option<String>> = []
 
     match Wire.take_u16(body)
       Option.Some((count, rest)) ->

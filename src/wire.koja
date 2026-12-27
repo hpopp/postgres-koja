@@ -12,7 +12,7 @@ alias Net.TLSError
 # cooperatively until the fd is ready, then retries.
 priv struct Wire
   # Bytes pulled per socket read.
-  priv const READ_CHUNK: Int = 8192
+  priv const READ_CHUNK = 8192
 
   # Writes every byte of `data` to the socket, and loops until the
   # whole buffer is out. Returns the number of bytes written.
